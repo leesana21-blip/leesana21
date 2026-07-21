@@ -173,6 +173,98 @@
     padding: 14px 0;
   }
 
+  /* converter panel */
+  .converter {
+    background: var(--display);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .conv-block { margin-bottom: 12px; }
+  .conv-block:last-of-type { margin-bottom: 8px; }
+  .conv-title {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 7px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(128,128,128,.18);
+  }
+  .conv-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .conv-input, .conv-out, .conv-sel {
+    background: var(--key);
+    color: var(--text);
+    border: 1px solid rgba(128,128,128,.25);
+    border-radius: 8px;
+    padding: 8px 9px;
+    font-size: 14px;
+    font-family: "Consolas", monospace;
+    min-width: 0;
+  }
+  .conv-input { flex: 1 1 70px; width: 70px; }
+  .conv-out {
+    flex: 1 1 70px;
+    background: transparent;
+    border-style: dashed;
+    color: var(--accent);
+    font-weight: 600;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .conv-sel { flex: 0 0 auto; cursor: pointer; font-family: inherit; }
+  .conv-sel.wide-sel { flex: 1 1 100%; }
+  .conv-eq { color: var(--text-dim); font-weight: 600; }
+  .conv-input:focus, .conv-sel:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  .conv-use {
+    width: 100%;
+    background: var(--func);
+    color: #cfe1f0;
+    border: none;
+    border-radius: 8px;
+    padding: 9px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .conv-use:hover { background: var(--func-hover); }
+
+  /* memory bar */
+  .membar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .mem-ind {
+    flex: 1 1 auto;
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: "Consolas", monospace;
+    padding-left: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mem-ind.active { color: var(--accent); font-weight: 600; }
+  .mem-btn {
+    flex: 0 0 auto;
+    background: var(--func);
+    color: #cfe1f0;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: .12s;
+  }
+  .mem-btn:hover { background: var(--func-hover); }
+  .mem-btn:active { transform: translateY(1px); }
+
   .keys {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -224,6 +316,7 @@
       <div class="modes">
         <button class="mode-btn active" id="degBtn">DEG</button>
         <button class="mode-btn" id="radBtn">RAD</button>
+        <button class="mode-btn theme-btn" id="convBtn" title="변환기">🔄</button>
         <button class="mode-btn theme-btn" id="histBtn" title="계산 기록">🕘</button>
         <button class="mode-btn theme-btn" id="themeBtn" title="테마 전환">🌙</button>
       </div>
@@ -241,6 +334,61 @@
       </div>
       <div class="history-list" id="historyList"></div>
       <div class="history-empty" id="historyEmpty">아직 계산 기록이 없습니다.</div>
+    </div>
+
+    <div class="converter" id="converter" hidden>
+      <!-- 각도 ↔ 라디안 변환 -->
+      <div class="conv-block">
+        <div class="conv-title">각도 · 라디안 변환</div>
+        <div class="conv-row">
+          <input type="number" class="conv-input" id="angleIn" value="180" step="any">
+          <select class="conv-sel" id="angleFrom">
+            <option value="deg">도 (°)</option>
+            <option value="rad">라디안 (rad)</option>
+            <option value="grad">그라디안 (grad)</option>
+          </select>
+          <span class="conv-eq">=</span>
+          <output class="conv-out" id="angleOut">3.141592653590</output>
+          <select class="conv-sel" id="angleTo">
+            <option value="rad">라디안 (rad)</option>
+            <option value="deg">도 (°)</option>
+            <option value="grad">그라디안 (grad)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 단위 변환 -->
+      <div class="conv-block">
+        <div class="conv-title">단위 변환</div>
+        <div class="conv-row">
+          <select class="conv-sel wide-sel" id="unitCat">
+            <option value="length">길이</option>
+            <option value="mass">무게</option>
+            <option value="temp">온도</option>
+            <option value="area">넓이</option>
+            <option value="volume">부피</option>
+            <option value="speed">속도</option>
+            <option value="data">데이터</option>
+            <option value="time">시간</option>
+          </select>
+        </div>
+        <div class="conv-row">
+          <input type="number" class="conv-input" id="unitIn" value="1" step="any">
+          <select class="conv-sel" id="unitFrom"></select>
+          <span class="conv-eq">=</span>
+          <output class="conv-out" id="unitOut">—</output>
+          <select class="conv-sel" id="unitTo"></select>
+        </div>
+      </div>
+      <button class="conv-use" id="unitUseBtn">결과를 계산기에 입력</button>
+    </div>
+
+    <div class="membar">
+      <span class="mem-ind" id="memInd">M: 0</span>
+      <button class="mem-btn" data-mem="MC">MC</button>
+      <button class="mem-btn" data-mem="MR">MR</button>
+      <button class="mem-btn" data-mem="M+">M+</button>
+      <button class="mem-btn" data-mem="M-">M−</button>
     </div>
 
     <div class="keys">
@@ -408,6 +556,179 @@
   });
   clearHistBtn.addEventListener("click", clearHistory);
   renderHistory();
+
+  // ---- memory (M+/M-/MC/MR) ----
+  var memInd = document.getElementById("memInd");
+  var memory = 0;
+  try {
+    var mraw = localStorage.getItem("calc-memory");
+    if (mraw !== null && mraw !== "") memory = parseFloat(mraw) || 0;
+  } catch (e) { memory = 0; }
+
+  function saveMemory() {
+    try { localStorage.setItem("calc-memory", String(memory)); } catch (e) {}
+  }
+
+  function renderMemory() {
+    memInd.textContent = "M: " + formatNumber(memory);
+    memInd.classList.toggle("active", memory !== 0);
+  }
+
+  // value currently shown on the calculator (typed expression or last answer)
+  function currentValue() {
+    if (current.trim()) {
+      try { return evaluate(current); } catch (e) { return null; }
+    }
+    return lastAnswer;
+  }
+
+  function memoryAction(op) {
+    if (op === "MC") { memory = 0; }
+    else if (op === "MR") { insert(formatNumber(memory)); return renderMemory(); }
+    else {
+      var v = currentValue();
+      if (v === null || !isFinite(v)) return;
+      if (op === "M+") memory += v;
+      else if (op === "M-") memory -= v;
+    }
+    saveMemory();
+    renderMemory();
+  }
+
+  document.querySelector(".membar").addEventListener("click", function (ev) {
+    var btn = ev.target.closest(".mem-btn");
+    if (btn) memoryAction(btn.dataset.mem);
+  });
+  renderMemory();
+
+  // ---- converters ----
+  var convBtn = document.getElementById("convBtn");
+  var convPanel = document.getElementById("converter");
+
+  // angle
+  var angleIn = document.getElementById("angleIn");
+  var angleFrom = document.getElementById("angleFrom");
+  var angleTo = document.getElementById("angleTo");
+  var angleOut = document.getElementById("angleOut");
+  var TO_RAD = { deg: Math.PI / 180, rad: 1, grad: Math.PI / 200 };
+
+  function fmtConv(n) {
+    if (n === null || n === undefined || !isFinite(n)) return "—";
+    var r = parseFloat(n.toPrecision(12));
+    if (Math.abs(r) !== 0 && (Math.abs(r) >= 1e15 || Math.abs(r) < 1e-9)) {
+      return r.toExponential(6);
+    }
+    return String(r);
+  }
+
+  function convertAngle() {
+    var v = parseFloat(angleIn.value);
+    if (isNaN(v)) { angleOut.textContent = "—"; return; }
+    var rad = v * TO_RAD[angleFrom.value];
+    var out = rad / TO_RAD[angleTo.value];
+    angleOut.textContent = fmtConv(out);
+  }
+  [angleIn, angleFrom, angleTo].forEach(function (el) {
+    el.addEventListener("input", convertAngle);
+    el.addEventListener("change", convertAngle);
+  });
+
+  // units — linear categories use factor-to-base; temperature is special
+  var UNITS = {
+    length: { "미터 (m)": 1, "킬로미터 (km)": 1000, "센티미터 (cm)": 0.01, "밀리미터 (mm)": 0.001,
+      "마이크로미터 (µm)": 1e-6, "마일 (mi)": 1609.344, "야드 (yd)": 0.9144, "피트 (ft)": 0.3048, "인치 (in)": 0.0254 },
+    mass: { "킬로그램 (kg)": 1, "그램 (g)": 0.001, "밀리그램 (mg)": 1e-6, "톤 (t)": 1000,
+      "파운드 (lb)": 0.45359237, "온스 (oz)": 0.028349523125, "근 (600g)": 0.6 },
+    area: { "제곱미터 (m²)": 1, "제곱킬로미터 (km²)": 1e6, "제곱센티미터 (cm²)": 1e-4, "헥타르 (ha)": 10000,
+      "제곱피트 (ft²)": 0.09290304, "제곱인치 (in²)": 0.00064516, "평": 3.3057851, "에이커 (ac)": 4046.8564224 },
+    volume: { "리터 (L)": 1, "밀리리터 (mL)": 0.001, "세제곱미터 (m³)": 1000, "세제곱센티미터 (cm³)": 0.001,
+      "갤런 (US gal)": 3.785411784, "쿼트 (qt)": 0.946352946, "컵 (cup)": 0.2365882365 },
+    speed: { "미터/초 (m/s)": 1, "킬로미터/시 (km/h)": 0.2777777778, "마일/시 (mph)": 0.44704,
+      "노트 (kn)": 0.5144444444, "피트/초 (ft/s)": 0.3048 },
+    data: { "바이트 (B)": 1, "킬로바이트 (KB)": 1024, "메가바이트 (MB)": 1048576, "기가바이트 (GB)": 1073741824,
+      "테라바이트 (TB)": 1099511627776, "비트 (bit)": 0.125 },
+    time: { "초 (s)": 1, "밀리초 (ms)": 0.001, "분 (min)": 60, "시간 (h)": 3600, "일 (day)": 86400,
+      "주 (week)": 604800, "년 (365일)": 31536000 }
+  };
+  var TEMP_UNITS = ["섭씨 (°C)", "화씨 (°F)", "켈빈 (K)"];
+
+  var unitCat = document.getElementById("unitCat");
+  var unitIn = document.getElementById("unitIn");
+  var unitFrom = document.getElementById("unitFrom");
+  var unitTo = document.getElementById("unitTo");
+  var unitOut = document.getElementById("unitOut");
+  var unitUseBtn = document.getElementById("unitUseBtn");
+
+  function fillSelect(sel, names, selectedIndex) {
+    sel.innerHTML = "";
+    names.forEach(function (name, i) {
+      var opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      if (i === selectedIndex) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  function populateUnits() {
+    var cat = unitCat.value;
+    var names = cat === "temp" ? TEMP_UNITS : Object.keys(UNITS[cat]);
+    fillSelect(unitFrom, names, 0);
+    fillSelect(unitTo, names, names.length > 1 ? 1 : 0);
+    convertUnit();
+  }
+
+  function toCelsius(v, unit) {
+    if (unit === "화씨 (°F)") return (v - 32) * 5 / 9;
+    if (unit === "켈빈 (K)") return v - 273.15;
+    return v;
+  }
+  function fromCelsius(c, unit) {
+    if (unit === "화씨 (°F)") return c * 9 / 5 + 32;
+    if (unit === "켈빈 (K)") return c + 273.15;
+    return c;
+  }
+
+  function convertUnit() {
+    var cat = unitCat.value;
+    var v = parseFloat(unitIn.value);
+    if (isNaN(v)) { unitOut.textContent = "—"; return; }
+    var out;
+    if (cat === "temp") {
+      out = fromCelsius(toCelsius(v, unitFrom.value), unitTo.value);
+    } else {
+      var map = UNITS[cat];
+      out = v * map[unitFrom.value] / map[unitTo.value];
+    }
+    unitOut.textContent = fmtConv(out);
+  }
+
+  unitCat.addEventListener("change", populateUnits);
+  [unitIn, unitFrom, unitTo].forEach(function (el) {
+    el.addEventListener("input", convertUnit);
+    el.addEventListener("change", convertUnit);
+  });
+  unitUseBtn.addEventListener("click", function () {
+    var txt = unitOut.textContent;
+    if (txt && txt !== "—") {
+      if (justEvaluated) { current = ""; justEvaluated = false; }
+      current += txt;
+      render();
+    }
+  });
+
+  convBtn.addEventListener("click", function () {
+    if (convPanel.hasAttribute("hidden")) {
+      convPanel.removeAttribute("hidden");
+      convBtn.classList.add("active");
+    } else {
+      convPanel.setAttribute("hidden", "");
+      convBtn.classList.remove("active");
+    }
+  });
+
+  populateUnits();
+  convertAngle();
 
   function setMode(m) {
     angleMode = m;
