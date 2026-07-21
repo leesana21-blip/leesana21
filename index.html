@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>공학용 계산기</title>
 <style>
-  :root {
+  :root, :root[data-theme="dark"] {
+    --body-grad: linear-gradient(135deg, #14151b, #22242e);
     --bg: #1a1c24;
     --panel: #24262f;
     --display: #12131a;
@@ -22,10 +23,32 @@
     --text: #eef0f5;
     --text-dim: #9aa0b0;
     --accent: #5aa0d9;
+    --shadow: 0 20px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  :root[data-theme="light"] {
+    --body-grad: linear-gradient(135deg, #e8ecf3, #cfd6e4);
+    --bg: #eef1f6;
+    --panel: #f7f9fc;
+    --display: #ffffff;
+    --key: #e4e8f0;
+    --key-hover: #d5dbe8;
+    --func: #dce7f2;
+    --func-hover: #cbdcee;
+    --op: #e07a45;
+    --op-hover: #d96835;
+    --equal: #33a367;
+    --equal-hover: #2e8b57;
+    --clear: #d96666;
+    --clear-hover: #cc5252;
+    --text: #1c2333;
+    --text-dim: #6b7284;
+    --accent: #3f7fc4;
+    --shadow: 0 16px 40px rgba(80,100,140,.28), inset 0 1px 0 rgba(255,255,255,.6);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
-    background: linear-gradient(135deg, #14151b, #22242e);
+    background: var(--body-grad);
+    transition: background .3s ease;
     min-height: 100vh;
     display: flex;
     align-items: center;
@@ -40,7 +63,8 @@
     padding: 18px;
     width: 100%;
     max-width: 440px;
-    box-shadow: 0 20px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
+    box-shadow: var(--shadow);
+    transition: background .3s ease;
   }
   .topbar {
     display: flex;
@@ -64,6 +88,7 @@
   .mode-btn.active { background: var(--accent); color: #fff; }
   .mode-btn:hover { background: var(--key-hover); }
   .mode-btn.active:hover { background: var(--accent); }
+  .theme-btn { font-size: 14px; padding: 5px 9px; line-height: 1; }
 
   .display {
     background: var(--display);
@@ -145,6 +170,7 @@
       <div class="modes">
         <button class="mode-btn active" id="degBtn">DEG</button>
         <button class="mode-btn" id="radBtn">RAD</button>
+        <button class="mode-btn theme-btn" id="themeBtn" title="테마 전환">🌙</button>
       </div>
     </div>
 
@@ -231,6 +257,26 @@
 
   degBtn.addEventListener("click", function () { setMode("DEG"); });
   radBtn.addEventListener("click", function () { setMode("RAD"); });
+
+  // ---- theme toggle ----
+  var themeBtn = document.getElementById("themeBtn");
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    themeBtn.textContent = theme === "dark" ? "🌙" : "☀️";
+    themeBtn.title = theme === "dark" ? "라이트 모드로 전환" : "다크 모드로 전환";
+    try { localStorage.setItem("calc-theme", theme); } catch (e) {}
+  }
+  var savedTheme;
+  try { savedTheme = localStorage.getItem("calc-theme"); } catch (e) {}
+  if (!savedTheme) {
+    savedTheme = (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches)
+      ? "light" : "dark";
+  }
+  applyTheme(savedTheme);
+  themeBtn.addEventListener("click", function () {
+    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    applyTheme(next);
+  });
 
   function setMode(m) {
     angleMode = m;
