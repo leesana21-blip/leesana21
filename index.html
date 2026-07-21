@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>공학용 계산기</title>
+<style>
+  :root {
+    --bg: #1a1c24;
+    --panel: #24262f;
+    --display: #12131a;
+    --key: #333644;
+    --key-hover: #3d4152;
+    --func: #2b3a4a;
+    --func-hover: #34485c;
+    --op: #c05a2e;
+    --op-hover: #d96835;
+    --equal: #2e8b57;
+    --equal-hover: #37a367;
+    --clear: #8b3a3a;
+    --clear-hover: #a34545;
+    --text: #eef0f5;
+    --text-dim: #9aa0b0;
+    --accent: #5aa0d9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: linear-gradient(135deg, #14151b, #22242e);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
+    padding: 16px;
+    color: var(--text);
+  }
+  .calculator {
+    background: var(--panel);
+    border-radius: 18px;
+    padding: 18px;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 0 4px;
+  }
+  .title { font-size: 14px; color: var(--text-dim); letter-spacing: .5px; }
+  .modes { display: flex; gap: 6px; }
+  .mode-btn {
+    background: var(--key);
+    color: var(--text-dim);
+    border: none;
+    border-radius: 8px;
+    padding: 5px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .mode-btn.active { background: var(--accent); color: #fff; }
+  .mode-btn:hover { background: var(--key-hover); }
+  .mode-btn.active:hover { background: var(--accent); }
+
+  .display {
+    background: var(--display);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    text-align: right;
+    min-height: 96px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+  .expression {
+    color: var(--text-dim);
+    font-size: 16px;
+    min-height: 22px;
+    word-break: break-all;
+    font-family: "Consolas", monospace;
+  }
+  .result {
+    color: var(--text);
+    font-size: 38px;
+    font-weight: 600;
+    word-break: break-all;
+    font-family: "Consolas", monospace;
+    line-height: 1.1;
+  }
+  .result.error { color: #e06868; font-size: 22px; }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  button.key {
+    border: none;
+    border-radius: 10px;
+    padding: 15px 0;
+    font-size: 17px;
+    color: var(--text);
+    background: var(--key);
+    cursor: pointer;
+    transition: .12s;
+    user-select: none;
+  }
+  button.key:hover { background: var(--key-hover); }
+  button.key:active { transform: translateY(1px); filter: brightness(1.15); }
+  .key.func { background: var(--func); font-size: 15px; color: #cfe1f0; }
+  .key.func:hover { background: var(--func-hover); }
+  .key.op { background: var(--op); font-weight: 600; }
+  .key.op:hover { background: var(--op-hover); }
+  .key.equal { background: var(--equal); font-weight: 700; }
+  .key.equal:hover { background: var(--equal-hover); }
+  .key.clear { background: var(--clear); }
+  .key.clear:hover { background: var(--clear-hover); }
+  .key.wide { grid-column: span 2; }
+
+  .hint {
+    margin-top: 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: center;
+    line-height: 1.6;
+  }
+  .hint kbd {
+    background: var(--key);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-family: monospace;
+    font-size: 10px;
+  }
+</style>
+</head>
+<body>
+  <div class="calculator">
+    <div class="topbar">
+      <span class="title">공학용 계산기</span>
+      <div class="modes">
+        <button class="mode-btn active" id="degBtn">DEG</button>
+        <button class="mode-btn" id="radBtn">RAD</button>
+      </div>
+    </div>
+
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <div class="keys">
+      <!-- Row 1 -->
+      <button class="key func" data-fn="sin(">sin</button>
+      <button class="key func" data-fn="cos(">cos</button>
+      <button class="key func" data-fn="tan(">tan</button>
+      <button class="key clear" data-action="clear">AC</button>
+      <button class="key clear" data-action="back">⌫</button>
+
+      <!-- Row 2 -->
+      <button class="key func" data-fn="asin(">sin⁻¹</button>
+      <button class="key func" data-fn="acos(">cos⁻¹</button>
+      <button class="key func" data-fn="atan(">tan⁻¹</button>
+      <button class="key func" data-ins="(">(</button>
+      <button class="key func" data-ins=")">)</button>
+
+      <!-- Row 3 -->
+      <button class="key func" data-fn="log(">log</button>
+      <button class="key func" data-fn="ln(">ln</button>
+      <button class="key func" data-op="^">xʸ</button>
+      <button class="key func" data-fn="sqrt(">√</button>
+      <button class="key func" data-op="%">mod</button>
+
+      <!-- Row 4 -->
+      <button class="key func" data-ins="pi">π</button>
+      <button class="key func" data-ins="e">e</button>
+      <button class="key func" data-op="!">n!</button>
+      <button class="key func" data-fn="exp(">eˣ</button>
+      <button class="key func" data-fn="abs(">|x|</button>
+
+      <!-- Row 5 -->
+      <button class="key" data-ins="7">7</button>
+      <button class="key" data-ins="8">8</button>
+      <button class="key" data-ins="9">9</button>
+      <button class="key op" data-op="/">÷</button>
+      <button class="key op" data-op="*">×</button>
+
+      <!-- Row 6 -->
+      <button class="key" data-ins="4">4</button>
+      <button class="key" data-ins="5">5</button>
+      <button class="key" data-ins="6">6</button>
+      <button class="key op" data-op="-">−</button>
+      <button class="key op" data-op="+">+</button>
+
+      <!-- Row 7 -->
+      <button class="key" data-ins="1">1</button>
+      <button class="key" data-ins="2">2</button>
+      <button class="key" data-ins="3">3</button>
+      <button class="key" data-ins="0">0</button>
+      <button class="key" data-ins=".">.</button>
+
+      <!-- Row 8 -->
+      <button class="key func" data-action="ans">Ans</button>
+      <button class="key func" data-ins="1e">EXP</button>
+      <button class="key func" data-op="/100">%</button>
+      <button class="key equal wide" data-action="equals">=</button>
+    </div>
+
+    <div class="hint">
+      키보드 사용 가능 · <kbd>Enter</kbd> 계산 · <kbd>Esc</kbd> 전체삭제 · <kbd>Backspace</kbd> 지우기
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var exprEl = document.getElementById("expression");
+  var resultEl = document.getElementById("result");
+  var degBtn = document.getElementById("degBtn");
+  var radBtn = document.getElementById("radBtn");
+
+  var current = "";      // raw expression string shown to user
+  var lastAnswer = 0;
+  var justEvaluated = false;
+  var angleMode = "DEG"; // DEG | RAD
+
+  degBtn.addEventListener("click", function () { setMode("DEG"); });
+  radBtn.addEventListener("click", function () { setMode("RAD"); });
+
+  function setMode(m) {
+    angleMode = m;
+    degBtn.classList.toggle("active", m === "DEG");
+    radBtn.classList.toggle("active", m === "RAD");
+    if (current.trim()) livePreview();
+  }
+
+  // ---- math helpers ----
+  var Fn = {
+    toRad: function (x) { return angleMode === "DEG" ? x * Math.PI / 180 : x; },
+    fromRad: function (x) { return angleMode === "DEG" ? x * 180 / Math.PI : x; },
+    sin: function (x) { return Math.sin(Fn.toRad(x)); },
+    cos: function (x) { return Math.cos(Fn.toRad(x)); },
+    tan: function (x) { return Math.tan(Fn.toRad(x)); },
+    asin: function (x) { return Fn.fromRad(Math.asin(x)); },
+    acos: function (x) { return Fn.fromRad(Math.acos(x)); },
+    atan: function (x) { return Fn.fromRad(Math.atan(x)); },
+    log: function (x) { return Math.log(x) / Math.LN10; },
+    ln: function (x) { return Math.log(x); },
+    sqrt: function (x) { return Math.sqrt(x); },
+    exp: function (x) { return Math.exp(x); },
+    abs: function (x) { return Math.abs(x); },
+    fact: function (n) {
+      if (n < 0 || Math.floor(n) !== n) return NaN;
+      if (n > 170) return Infinity;
+      var r = 1;
+      for (var i = 2; i <= n; i++) r *= i;
+      return r;
+    }
+  };
+
+  // Convert user-facing expression to a safe JS-evaluable string.
+  function compile(raw) {
+    var s = raw;
+
+    // constants
+    s = s.replace(/\bpi\b/g, "(PI)");
+    s = s.replace(/(?<![a-zA-Z0-9_])e(?![a-zA-Z0-9_(])/g, "(E)");
+
+    // EXP notation "1e" already looks like number exponent; keep as is.
+
+    // percent as /100 handled via data-op already.
+
+    // factorial: turn "<number | constant | (group)>!" into Fn.fact(...)
+    // scan for each '!' and grab the operand immediately before it
+    var factGuard = 0;
+    while (s.indexOf("!") !== -1 && factGuard++ < 200) {
+      var bang = s.indexOf("!");
+      var end = bang;            // operand ends just before '!'
+      var start;
+      var prev = s.charAt(end - 1);
+      if (prev === ")") {
+        // find matching '(' by scanning backwards
+        var depth = 0, i = end - 1;
+        for (; i >= 0; i--) {
+          var c = s.charAt(i);
+          if (c === ")") depth++;
+          else if (c === "(") { depth--; if (depth === 0) break; }
+        }
+        start = i;
+      } else if (/[0-9.]/.test(prev)) {
+        var j = end - 1;
+        while (j >= 0 && /[0-9.]/.test(s.charAt(j))) j--;
+        start = j + 1;
+      } else if (s.substr(end - 2, 2) === "PI") {
+        start = end - 2;
+      } else if (prev === "E") {
+        start = end - 1;
+      } else {
+        throw new Error("! 위치 오류");
+      }
+      var operand = s.slice(start, end);
+      s = s.slice(0, start) + "Fn.fact(" + operand + ")" + s.slice(end + 1);
+    }
+
+    // power operator ^  -> Math.pow via **
+    s = s.replace(/\^/g, "**");
+
+    // function names -> Fn.*
+    s = s.replace(/\b(asin|acos|atan|sin|cos|tan|log|ln|sqrt|exp|abs)\(/g,
+      function (m, name) { return "Fn." + name + "("; });
+
+    // mod (%) already inserted as '%' operator -> JS remainder works
+
+    // whitelist validation: only allow known tokens
+    var stripped = s
+      .replace(/Fn\.(asin|acos|atan|sin|cos|tan|log|ln|sqrt|exp|abs|fact)/g, "")
+      .replace(/PI|E/g, "")
+      .replace(/[0-9.+\-*/%()e ]/g, "")
+      .replace(/\*\*/g, "");
+    if (stripped.length !== 0) {
+      throw new Error("허용되지 않은 문자");
+    }
+    return s;
+  }
+
+  function evaluate(raw) {
+    if (!raw.trim()) return 0;
+    var js = compile(raw);
+    // eslint-disable-next-line no-new-func
+    var f = new Function("Fn", "PI", "E", "return (" + js + ");");
+    var val = f(Fn, Math.PI, Math.E);
+    if (typeof val !== "number" || !isFinite(val)) {
+      if (val === Infinity || val === -Infinity) return val;
+      throw new Error("계산 오류");
+    }
+    return val;
+  }
+
+  function formatNumber(n) {
+    if (n === Infinity) return "∞";
+    if (n === -Infinity) return "-∞";
+    if (isNaN(n)) return "정의되지 않음";
+    // round tiny floating errors
+    var rounded = Math.round(n * 1e12) / 1e12;
+    if (Math.abs(rounded) < 1e-12) rounded = 0;
+    if (Math.abs(rounded) >= 1e15 || (Math.abs(rounded) < 1e-6 && rounded !== 0)) {
+      return rounded.toExponential(8).replace(/\.?0+e/, "e");
+    }
+    var str = String(rounded);
+    if (str.indexOf(".") !== -1) {
+      str = String(parseFloat(rounded.toFixed(10)));
+    }
+    return str;
+  }
+
+  function render() {
+    exprEl.textContent = current;
+    livePreview();
+  }
+
+  function livePreview() {
+    if (!current.trim()) { resultEl.textContent = "0"; resultEl.classList.remove("error"); return; }
+    try {
+      var v = evaluate(current);
+      resultEl.textContent = formatNumber(v);
+      resultEl.classList.remove("error");
+    } catch (e) {
+      // during typing, incomplete expressions are fine — keep last preview blank-ish
+      resultEl.textContent = "";
+      resultEl.classList.remove("error");
+    }
+  }
+
+  function insert(token) {
+    if (justEvaluated) {
+      // if starting with an operator, continue from answer; else fresh start
+      if (/^[+\-*/^%!)]/.test(token) || token === "/100") {
+        current = formatNumber(lastAnswer);
+      } else {
+        current = "";
+      }
+      justEvaluated = false;
+    }
+    current += token;
+    render();
+  }
+
+  function doEquals() {
+    if (!current.trim()) return;
+    try {
+      var v = evaluate(current);
+      var out = formatNumber(v);
+      exprEl.textContent = current + " =";
+      resultEl.textContent = out;
+      resultEl.classList.remove("error");
+      lastAnswer = v;
+      current = out === "정의되지 않음" || out === "∞" || out === "-∞" ? "" : out;
+      justEvaluated = true;
+    } catch (e) {
+      resultEl.textContent = "오류: " + e.message;
+      resultEl.classList.add("error");
+    }
+  }
+
+  function clearAll() {
+    current = "";
+    justEvaluated = false;
+    exprEl.textContent = "";
+    resultEl.textContent = "0";
+    resultEl.classList.remove("error");
+  }
+
+  function backspace() {
+    if (justEvaluated) { justEvaluated = false; }
+    // remove a whole function token if present at the end
+    var m = current.match(/(asin|acos|atan|sin|cos|tan|log|ln|sqrt|exp|abs)\($/);
+    if (m) {
+      current = current.slice(0, -m[0].length);
+    } else {
+      current = current.slice(0, -1);
+    }
+    render();
+  }
+
+  // ---- button wiring ----
+  document.querySelector(".keys").addEventListener("click", function (ev) {
+    var btn = ev.target.closest("button.key");
+    if (!btn) return;
+    var d = btn.dataset;
+    if (d.ins !== undefined) insert(d.ins);
+    else if (d.fn !== undefined) insert(d.fn);
+    else if (d.op !== undefined) insert(d.op);
+    else if (d.action === "equals") doEquals();
+    else if (d.action === "clear") clearAll();
+    else if (d.action === "back") backspace();
+    else if (d.action === "ans") insert(formatNumber(lastAnswer));
+  });
+
+  // ---- keyboard support ----
+  window.addEventListener("keydown", function (ev) {
+    var k = ev.key;
+    if (k >= "0" && k <= "9") { insert(k); ev.preventDefault(); return; }
+    switch (k) {
+      case ".": insert("."); break;
+      case "+": insert("+"); break;
+      case "-": insert("-"); break;
+      case "*": insert("*"); break;
+      case "/": insert("/"); ev.preventDefault(); break;
+      case "^": insert("^"); break;
+      case "%": insert("%"); break;
+      case "!": insert("!"); break;
+      case "(": insert("("); break;
+      case ")": insert(")"); break;
+      case "Enter":
+      case "=": doEquals(); ev.preventDefault(); break;
+      case "Backspace": backspace(); ev.preventDefault(); break;
+      case "Escape": clearAll(); break;
+      default: return;
+    }
+  });
+
+  clearAll();
+})();
+</script>
+</body>
+</html>
